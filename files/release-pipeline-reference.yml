@@ -1,0 +1,67 @@
+# -----------------------------------------------
+# Azure DevOps Release Pipeline (CD)
+# Project   : Master Control Program
+# Stage     : Dev Environment
+# Purpose   : terraform apply with Manual Approval
+# NOTE      : This file is for reference.
+#             The Release Pipeline is configured
+#             in Azure DevOps UI (Classic Release).
+#             See SETUP-GUIDE.md for steps.
+# -----------------------------------------------
+
+# If you prefer YAML multi-stage pipelines,
+# add this stage BELOW the TerraformPlan stage
+# in azure-pipelines.yml
+
+# -----------------------------------------------
+# STAGE 2 — Terraform Apply (CD) — Dev Environment
+# -----------------------------------------------
+
+# stages:
+# - stage: TerraformApply
+#   displayName: 'Terraform Apply — Dev'
+#   dependsOn: TerraformPlan
+#   condition: succeeded()
+#
+#   jobs:
+#   - deployment: TerraformApplyJob
+#     displayName: 'Apply Terraform Plan'
+#     environment: 'Dev'           # <-- Manual Approval Gate is set on this environment
+#     strategy:
+#       runOnce:
+#         deploy:
+#           steps:
+#
+#           - task: TerraformInstaller@1
+#             displayName: 'Install Terraform'
+#             inputs:
+#               terraformVersion: '1.7.5'
+#
+#           - task: DownloadBuildArtifacts@1
+#             displayName: 'Download Terraform Plan Artifact'
+#             inputs:
+#               buildType: 'current'
+#               downloadType: 'single'
+#               artifactName: 'terraform-plan'
+#               downloadPath: '$(System.ArtifactsDirectory)'
+#
+#           - task: TerraformTaskV4@4
+#             displayName: 'Terraform Init'
+#             inputs:
+#               provider: 'azurerm'
+#               command: 'init'
+#               workingDirectory: '$(System.ArtifactsDirectory)/terraform-plan'
+#               backendServiceArm: 'azure-sc-terraform'
+#               backendAzureRmResourceGroupName: 'rg-terraform-state'
+#               backendAzureRmStorageAccountName: 'samcpterraformstate'
+#               backendAzureRmContainerName: 'tfstate'
+#               backendAzureRmKey: 'terraform.tfstate'
+#
+#           - task: TerraformTaskV4@4
+#             displayName: 'Terraform Apply'
+#             inputs:
+#               provider: 'azurerm'
+#               command: 'apply'
+#               workingDirectory: '$(System.ArtifactsDirectory)/terraform-plan'
+#               commandOptions: '-auto-approve tfplan'
+#               environmentServiceNameAzureRM: 'azure-sc-terraform'
