@@ -72,5 +72,32 @@ New-Item -ItemType Directory -Force -Path "C:\terraform-state\mcp-devops01"
 - PAT at runtime for Azure DevOps REST API calls
 - ARM_CLIENT_SECRET at runtime for Terraform auth
 
+## Progress Update — 2026-06-08 (pipeline learning session)
+
+### Phases Completed
+- Phase 1 — VIDHYA agent online: COMPLETE
+- Phase 2 — State directory `C:\terraform-state\mcp-devops01\` created: COMPLETE
+- Phase 3 — MCPDevOps01 repo created in Azure DevOps: COMPLETE
+- Repo files staged locally at `documents/MCPDevOps01/repo-files/` (terraform/ + pipelines/)
+
+### Pipeline Concepts Documented (notes folder)
+
+| Note | Topic |
+|------|-------|
+| NOTE-001 | Azure DevOps agent Windows install — lessons learned |
+| NOTE-002 | Creating a repo in Azure DevOps |
+| NOTE-003 | Pipeline trigger — branches + paths filter |
+| NOTE-004 | Pipeline pool — self-hosted MCP_VISH vs Microsoft-hosted |
+| NOTE-005 | Pipeline variables — variable group (secrets) vs inline |
+| NOTE-006 | TerraformInstaller@1 — what it installs, where, cache behaviour |
+| NOTE-007 | DownloadPipelineArtifact@2 — continueOnError, state restore pattern, not needed in MCPDevOps01 |
+
+### Pending
+- Push repo files (terraform/ + pipelines/) to MCPDevOps01 repo
+- Create pipeline `001_RG_MCPDevOps01` in Azure DevOps under folder `MCPDevOps01\001_Rg`
+- Run pipeline and verify VIDHYA picks up the job
+- PAT at runtime for Azure DevOps REST API calls
+- ARM_CLIENT_SECRET at runtime for Terraform auth
+
 ## Document Path
-`C:\git\102_cicd\devops\documents\MCPDevOps01\` — populated with TDDs and CHECKLISTs
+`C:\git\102_cicd\devops\documents\MCPDevOps01\` — TDDs, CHECKLISTs, and notes/ subfolder

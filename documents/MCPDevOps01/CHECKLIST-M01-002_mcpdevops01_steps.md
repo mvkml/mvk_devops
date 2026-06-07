@@ -21,17 +21,17 @@
 
 ## Phase 2 — Create state directory on VIDHYA machine
 
-- [ ] Open PowerShell (any window)
-- [ ] `New-Item -ItemType Directory -Force -Path "C:\terraform-state\mcp-devops01"`
-- [ ] Confirm folder exists at `C:\terraform-state\mcp-devops01\`
+- [x] Open PowerShell (any window)
+- [x] `New-Item -ItemType Directory -Force -Path "C:\terraform-state\mcp-devops01"`
+- [x] Confirm folder exists at `C:\terraform-state\mcp-devops01\`
 
 ---
 
 ## Phase 3 — Create MCPDevOps01 Repository in Azure DevOps
 
-- [ ] Go to `https://dev.azure.com/mvishnukiran05`
-- [ ] Project: `Master Control Program`
-- [ ] Repos → New Repository → Name: `MCPDevOps01`
+- [x] Go to `https://dev.azure.com/mvishnukiran05`
+- [x] Project: `Master Control Program`
+- [x] Repos → New Repository → Name: `MCPDevOps01`
 - [ ] Note down the new Repo ID after creation
 
 ---

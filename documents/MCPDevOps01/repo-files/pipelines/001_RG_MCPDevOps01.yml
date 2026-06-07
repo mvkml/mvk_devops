@@ -1,0 +1,78 @@
+# -----------------------------------------------
+# Azure DevOps Build Pipeline (CI)
+# Project   : Master Control Program
+# Repo      : MCPDevOps01
+# Pipeline  : 001_RG_MCPDevOps01
+# Purpose   : terraform init + validate + plan
+#             Publishes plan artifact for Release
+# -----------------------------------------------
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - terraform/**
+
+pool:
+  name: 'MCP_VISH'
+
+variables:
+  - group: terraform-secret-vars
+  - name: TF_WORKING_DIR
+    value: '$(System.DefaultWorkingDirectory)/terraform'
+  - name: TF_VERSION
+    value: '1.7.5'
+
+stages:
+
+# -----------------------------------------------
+# STAGE 1 — Terraform Init + Validate + Plan
+# -----------------------------------------------
+- stage: TerraformPlan
+  displayName: 'Terraform Plan (CI)'
+  jobs:
+  - job: TerraformPlanJob
+    displayName: 'Init, Validate & Plan'
+    steps:
+
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform $(TF_VERSION)'
+      inputs:
+        terraformVersion: '$(TF_VERSION)'
+
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Init'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(TF_WORKING_DIR)'
+
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Validate'
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(TF_WORKING_DIR)'
+
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Plan'
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(TF_WORKING_DIR)'
+        commandOptions: >
+          -out=$(TF_WORKING_DIR)/tfplan
+          -var="client_id=$(ARM_CLIENT_ID)"
+          -var="client_secret=$(ARM_CLIENT_SECRET)"
+          -var="tenant_id=$(ARM_TENANT_ID)"
+          -var="subscription_id=$(ARM_SUBSCRIPTION_ID)"
+        environmentServiceNameAzureRM: 'azure-sc-terraform'
+
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Terraform Plan Artifact'
+      inputs:
+        PathtoPublish: '$(TF_WORKING_DIR)'
+        ArtifactName: 'terraform-plan'
+        publishLocation: 'Container'
