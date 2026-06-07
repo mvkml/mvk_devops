@@ -6,11 +6,8 @@ terraform {
     }
   }
 
-  backend "azurerm" {
-    resource_group_name  = "rg-terraform-state"
-    storage_account_name = "mcptfstate2ea7f68f"
-    container_name       = "tfstate"
-    key                  = "terraform.tfstate"
+  backend "local" {
+    path = "C:/terraform-state/mcp-devops/terraform.tfstate"
   }
 }
 

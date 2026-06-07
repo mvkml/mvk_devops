@@ -15,7 +15,7 @@ trigger:
       - terraform/**
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: 'MCP_VISH'
 
 variables:
   - group: terraform-secret-vars   # Azure DevOps Variable Group (secrets stored here)
@@ -42,18 +42,13 @@ stages:
       inputs:
         terraformVersion: '$(TF_VERSION)'
 
-    # Step 2: Terraform Init (with remote backend)
+    # Step 2: Terraform Init (local backend on agent)
     - task: TerraformTaskV4@4
       displayName: 'Terraform Init'
       inputs:
         provider: 'azurerm'
         command: 'init'
         workingDirectory: '$(TF_WORKING_DIR)'
-        backendServiceArm: 'azure-sc-terraform'
-        backendAzureRmResourceGroupName: 'rg-terraform-state'
-        backendAzureRmStorageAccountName: 'samcpterraformstate'
-        backendAzureRmContainerName: 'tfstate'
-        backendAzureRmKey: 'terraform.tfstate'
 
     # Step 3: Terraform Validate
     - task: TerraformTaskV4@4
