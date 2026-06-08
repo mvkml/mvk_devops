@@ -48,6 +48,7 @@ stages:
         provider: 'azurerm'
         command: 'init'
         workingDirectory: '$(TF_WORKING_DIR)'
+        backendType: 'local'
 
     - task: TerraformTaskV4@4
       displayName: 'Terraform Validate'
