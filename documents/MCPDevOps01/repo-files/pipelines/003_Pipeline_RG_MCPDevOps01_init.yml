@@ -1,0 +1,117 @@
+# -----------------------------------------------
+# Azure DevOps Build Pipeline (CI)
+# Project   : Master Control Program
+# Repo      : MCPDevOps01
+# Pipeline  : 003_Pipeline_RG_MCPDevOps01_init
+# Purpose   : terraform init + validate + plan
+#             Restores state from agent archive before plan
+#             Publishes plan artifact (includes state if present)
+# -----------------------------------------------
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - terraform/**
+
+pool:
+  name: 'MCP_VISH'
+
+variables:
+  - group: terraform-secret-vars   # ARM_CLIENT_ID, ARM_CLIENT_SECRET, ARM_TENANT_ID, ARM_SUBSCRIPTION_ID
+
+  - name: TF_WORKING_DIR
+    value: '$(System.DefaultWorkingDirectory)/terraform'
+
+  - name: TF_VERSION
+    value: '1.7.5'
+
+  # Agent-level state archive — shared path on VIDHYA for all deployments
+  # Each deployment stores its state under its own TF_STATE_KEY subfolder
+  - name: TF_STATE_ARCHIVE
+    value: 'C:\terraform-state'
+
+  - name: TF_STATE_KEY
+    value: 'mcpdevops01'
+
+stages:
+
+# -----------------------------------------------
+# STAGE 1 — Restore State + Init + Validate + Plan
+# -----------------------------------------------
+- stage: TerraformPlan
+  displayName: 'Terraform Plan (CI)'
+  jobs:
+  - job: TerraformPlanJob
+    displayName: 'Init, Validate & Plan'
+    steps:
+
+    # Step 1: Install Terraform
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform $(TF_VERSION)'
+      inputs:
+        terraformVersion: '$(TF_VERSION)'
+
+    # Step 2: Restore state from agent archive
+    #
+    # Why: terraform plan must see current state to generate a correct diff.
+    #      Without state, plan always says "create everything" — on a re-run
+    #      this causes apply to fail with "resource already exists".
+    #
+    # How: copy terraform.tfstate from the agent archive into TF_WORKING_DIR
+    #      before init runs. PublishBuildArtifacts (Step 6) publishes the whole
+    #      TF_WORKING_DIR, so the state travels with the artifact automatically.
+    #
+    # First run: archive has no state → echo message → plan creates all resources
+    # Re-runs:   archive has state    → plan reflects real Azure state
+    - script: |
+        if exist "$(TF_STATE_ARCHIVE)\$(TF_STATE_KEY)\terraform.tfstate" (
+          copy /Y "$(TF_STATE_ARCHIVE)\$(TF_STATE_KEY)\terraform.tfstate" "$(TF_WORKING_DIR)\terraform.tfstate"
+          echo [archive] State restored from $(TF_STATE_ARCHIVE)\$(TF_STATE_KEY)
+        ) else (
+          echo [archive] No state found - fresh deployment
+        )
+      displayName: 'Restore Terraform State (if exists)'
+
+    # Step 3: Terraform Init
+    # NOTE: script step used instead of TerraformTaskV4 init —
+    # TerraformTaskV4@4 v4.241.36 ignores backendType: local and demands
+    # backendServiceArm even for local state. See NOTE-016.
+    - script: terraform init
+      displayName: 'Terraform Init'
+      workingDirectory: '$(TF_WORKING_DIR)'
+
+    # Step 4: Terraform Validate
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Validate'
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(TF_WORKING_DIR)'
+
+    # Step 5: Terraform Plan
+    - task: TerraformTaskV4@4
+      displayName: 'Terraform Plan'
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(TF_WORKING_DIR)'
+        commandOptions: >
+          -out=$(TF_WORKING_DIR)/tfplan
+          -var="client_id=$(ARM_CLIENT_ID)"
+          -var="client_secret=$(ARM_CLIENT_SECRET)"
+          -var="tenant_id=$(ARM_TENANT_ID)"
+          -var="subscription_id=$(ARM_SUBSCRIPTION_ID)"
+        environmentServiceNameAzureRM: 'azure-sc-terraform'
+
+    # Step 6: Publish artifact
+    # Publishes entire TF_WORKING_DIR — includes tfplan, .tf files, lock file,
+    # and terraform.tfstate (if restored in Step 2).
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Terraform Plan Artifact'
+      inputs:
+        PathtoPublish: '$(TF_WORKING_DIR)'
+        ArtifactName: 'terraform-plan'
+        publishLocation: 'Container'

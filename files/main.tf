@@ -7,7 +7,7 @@ terraform {
   }
 
   backend "local" {
-    path = "C:/terraform-state/mcp-devops/terraform.tfstate"
+    path = "C:/terraform-state/mcpdevops01/terraform.tfstate"
   }
 }
 
